@@ -28,6 +28,34 @@ milestone M4 scoped a home for (torso lean + shoulder/hip leveling, where the im
 directional machinery would have ≥2 consumers) — each stay unopened pending a separate Product
 Owner decision.
 
+The immediate near-term work is a **pre-M4 ingest fix** — a HEIC decode + EXIF-orientation-honoring
+decode boundary — that unblocks the first real-footage friction test, the evidence the M4-direction
+fork depends on. It restores the pipeline on real iPhone input rather than adding capability, so it
+is a fix, not a milestone. (It also corrects a *current* latent bug: `mp.Image.create_from_file`
+ignores EXIF orientation, so iPhone JPEGs are already landmarked sideways today.)
+
+---
+
+## Standing Constraints
+
+These outlive any single milestone and bound all downstream scoping.
+
+- **Poses are handled independently — never assume a complete set.** A submission is a partial,
+  arbitrary subset of the five mandatory poses (often one or two). The pipeline must process a
+  single labeled pose in isolation as a first-class case and must never require, expect, or error
+  on an absent pose. *Forbidden assumption:* "a session is the full five-pose set."
+- **Pose identity is supplied by the athlete, not inferred.** Reference comparison needs to know
+  which pose an image is; that label comes from the user (filename / CLI arg / folder — an
+  implementation choice), never from a classifier. Auto-classification is a speculative ML
+  milestone justified by nothing observed and stays out until a demonstrated need exists.
+  *Forbidden:* inferring pose identity from the image.
+- **References are per-pose and, for now, self-referential.** No "ideal pose" library exists or is
+  planned; the honest reference remains *compare against yourself* — two attempts at the same
+  labeled pose, scored against each other.
+- **Personal capture media never enters git history.** Session photos/videos live on the PC outside
+  the repo. Test fixtures must be neutral and non-personal; `.gitignore` guards fixture video as a
+  backstop, but the rule is the guard, not the pattern.
+
 ---
 
 ## Milestone History
