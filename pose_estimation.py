@@ -5,6 +5,9 @@ import json
 from pathlib import Path
 
 import mediapipe as mp
+import numpy as np
+import pillow_heif
+from PIL import Image, ImageOps
 from mediapipe.tasks.python.core.base_options import BaseOptions
 from mediapipe.tasks.python.vision import PoseLandmarker, PoseLandmarkerOptions
 from mediapipe.tasks.python.vision.core.vision_task_running_mode import (
@@ -13,6 +16,35 @@ from mediapipe.tasks.python.vision.core.vision_task_running_mode import (
 from mediapipe.tasks.python.vision.pose_landmarker import PoseLandmark
 
 DEFAULT_MODEL = Path(__file__).parent / "models" / "pose_landmarker_lite.task"
+SUPPORTED_IMAGE_SUFFIXES = {".heic", ".jpeg", ".jpg", ".png"}
+
+_HEIF_OPENER_REGISTERED = False
+
+
+def _register_heif_opener_once() -> None:
+    global _HEIF_OPENER_REGISTERED
+
+    if not _HEIF_OPENER_REGISTERED:
+        pillow_heif.register_heif_opener()
+        _HEIF_OPENER_REGISTERED = True
+
+
+def _decode_image(image_path: str) -> mp.Image:
+    """Decode supported image formats into MediaPipe's SRGB image boundary."""
+    _register_heif_opener_once()
+
+    try:
+        if Path(image_path).suffix.lower() not in SUPPORTED_IMAGE_SUFFIXES:
+            raise ValueError("unsupported image format")
+
+        with Image.open(image_path) as img:
+            img = ImageOps.exif_transpose(img)
+            img = img.convert("RGB")
+            data = np.asarray(img)
+    except Exception as err:
+        raise ValueError(f"Could not decode image: {image_path}") from err
+
+    return mp.Image(image_format=mp.ImageFormat.SRGB, data=data)
 
 
 def estimate_pose(
@@ -24,7 +56,7 @@ def estimate_pose(
         running_mode=VisionTaskRunningMode.IMAGE,
         num_poses=1,
     )
-    image = mp.Image.create_from_file(image_path)
+    image = _decode_image(image_path)
 
     with PoseLandmarker.create_from_options(options) as landmarker:
         result = landmarker.detect(image)
