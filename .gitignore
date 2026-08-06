@@ -6,6 +6,7 @@ __pycache__/
 
 # Personal capture media must never enter history (see PLAN.md Standing Constraints).
 # Neutral still-image test fixtures (jpeg/png/heic) are committed deliberately; video is not.
+tests/fixtures/personal/
 tests/fixtures/*.mov
 tests/fixtures/*.MOV
 tests/fixtures/*.mp4
